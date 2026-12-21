@@ -1,0 +1,76 @@
+{
+  "input_file": "C:\\ocean-ai\\work\\labs\\sst.day.mean.2024.nc",
+  "year": "2024",
+  "threshold_c": 28.0,
+  "domain": {
+    "lat_min": 28.0,
+    "lat_max": 45.0,
+    "lon_min": 118.0,
+    "lon_max": 142.0
+  },
+  "total_ocean_cells": 4224,
+  "total_ocean_area_km2": 2658178.5,
+  "days_with_hot_area": 147,
+  "first_hot_date": "2024-06-12",
+  "last_hot_date": "2024-11-06",
+  "peak_date": "2024-08-20",
+  "peak_area_km2": 1855814.3,
+  "peak_area_pct": 69.82,
+  "max_cum_days_cell": 134,
+  "max_streak_days_cell": 134,
+  "cells_ge_30_days": 2469,
+  "hottest_sst_c": 33.83,
+  "hottest_date": "2024-08-15",
+  "hottest_lat": 30.125,
+  "hottest_lon": 120.625,
+  "sub_regions": [
+    {
+      "region": "서해 (West)",
+      "peak_date": "2024-08-17",
+      "ocean_area_km2": 201566.4,
+      "days_any_hot": 54,
+      "peak_area_km2": 193043.9,
+      "peak_area_pct": 95.8,
+      "mean_cum_days": 28.8,
+      "max_cum_days": 53,
+      "max_streak_days": 53,
+      "max_sst_c": 30.87
+    },
+    {
+      "region": "남해 (South)",
+      "peak_date": "2024-08-17",
+      "ocean_area_km2": 45376.2,
+      "days_any_hot": 67,
+      "peak_area_km2": 45376.2,
+      "peak_area_pct": 100.0,
+      "mean_cum_days": 49.4,
+      "max_cum_days": 67,
+      "max_streak_days": 67,
+      "max_sst_c": 31.34
+    },
+    {
+      "region": "제주 주변 (Jeju)",
+      "peak_date": "2024-08-04",
+      "ocean_area_km2": 50554.6,
+      "days_any_hot": 77,
+      "peak_area_km2": 50554.6,
+      "peak_area_pct": 100.0,
+      "mean_cum_days": 61.3,
+      "max_cum_days": 77,
+      "max_streak_days": 77,
+      "max_sst_c": 31.87
+    },
+    {
+      "region": "동해 (East)",
+      "peak_date": "2024-08-21",
+      "ocean_area_km2": 269067.3,
+      "days_any_hot": 55,
+      "peak_area_km2": 177560.6,
+      "peak_area_pct": 66.0,
+      "mean_cum_days": 16.9,
+      "max_cum_days": 51,
+      "max_streak_days": 51,
+      "max_sst_c": 29.9
+    }
+  ]
+}
