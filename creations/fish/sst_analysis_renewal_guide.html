@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>부산 해수면 온도(SST) & 연안 어획량 분석 리뉴얼</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif; }
+    pre code { font-family: "Consolas", "Monaco", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 leading-relaxed">
+  <div class="max-w-4xl mx-auto px-6 py-12">
+    <!-- Header -->
+    <header class="mb-10 border-b border-slate-200 pb-6">
+      <div class="inline-block px-3 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full mb-3">
+        분석 방향 전환 가이드
+      </div>
+      <h1 class="text-3xl font-bold text-slate-900 mb-3">
+        부산 해수면 온도(SST) & 연안 어획량 분석 리뉴얼
+      </h1>
+      <p class="text-slate-600">
+        기존 데이터(<code>busan_2020_2024.nc</code>, <code>busan_fish_monthly_2020_2024.csv</code>)를 그대로 활용하면서, 단순 상관관계(r = 0.19)의 한계를 넘어 더 설득력 있는 인사이트를 뽑아내는 3가지 접근법입니다.
+      </p>
+    </header>
+
+    <!-- Option 1 -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-sm">1</span>
+        <h2 class="text-xl font-bold text-slate-900">계절성 제거 (수온 편차 SST Anomaly vs 어획량 편차)</h2>
+      </div>
+      <p class="text-slate-600 mb-4">
+        여름(29°C)과 겨울(14°C)을 그대로 섞어 비교하면 <strong>계절성 착시</strong>가 발생합니다. 각 월의 5년 평균(예: 2020~2024년 8월 평균)을 빼고 <strong>"평년보다 수온이 높았던 달에 어획량이 늘었나/줄었나?"</strong>로 질문을 바꾸면 진짜 수온 이상 효과를 볼 수 있습니다.
+      </p>
+      <div class="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto mb-4 text-sm">
+        <pre><code># 월별 평년값(2020~2024년 동일 월 평균)을 뺀 편차(Anomaly) 계산
+df["sst_anom"] = df["sst_mean"] - df.groupby("month")["sst_mean"].transform("mean")
+df["qty_anom"] = df["qty_total_mt"] - df.groupby("month")["qty_total_mt"].transform("mean")
+
+r_anom = df["sst_anom"].corr(df["qty_anom"])
+print(f"계절성 제거 후 상관계수(r): {r_anom:.4f}")</code></pre>
+      </div>
+      <div class="bg-blue-50 border-l-4 border-blue-500 p-3 text-sm text-blue-900">
+        <strong>장점:</strong> 기존 질문의 약점(계절성 혼재)을 데이터 과학적으로 정면 돌파하는 느낌을 줍니다.
+      </div>
+    </section>
+
+    <!-- Option 2 -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-sm">2</span>
+        <h2 class="text-xl font-bold text-slate-900">시차 효과 (Lag Analysis: 1~3개월 후 어획량 변화)</h2>
+      </div>
+      <p class="text-slate-600 mb-4">
+        수온이 오른 <strong>그 달</strong>에 바로 어획량이 변하는 게 아니라, 어종 이동이나 산란·성장에 영향을 주어 <strong>1~3개월 뒤에</strong> 어획량이 변할 수 있습니다.
+      </p>
+      <div class="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto mb-4 text-sm">
+        <pre><code>for lag in [0, 1, 2, 3]:
+    r_lag = df["sst_mean"].corr(df["qty_total_mt"].shift(-lag))
+    print(f"{lag}개월 후 어획량과의 상관계수(r): {r_lag:.4f}")</code></pre>
+      </div>
+      <div class="bg-emerald-50 border-l-4 border-emerald-500 p-3 text-sm text-emerald-900">
+        <strong>장점:</strong> "동시점 상관은 r = 0.19였지만, 시차를 두고 보면 어떨까?"라는 훌륭한 후속 가설 검증이 됩니다.
+      </div>
+    </section>
+
+    <!-- Option 3 -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500 text-white font-bold text-sm">3</span>
+        <h2 class="text-xl font-bold text-slate-900">고수온기(2024-08, 29.38°C) 전후 비교 및 이상치 분석</h2>
+      </div>
+      <p class="text-slate-600 mb-4">
+        60개월 전체 상관관계 대신, <strong>최고 수온을 기록한 2024년 8월(29.38°C)</strong>을 중심으로 <strong>평년(2020~2023년) 8월·9월 어획량과 얼마나 달랐는지</strong> 비교하는 사례 분석(Case Study)으로 전환하는 방법입니다.
+      </p>
+      <div class="bg-amber-50 border-l-4 border-amber-500 p-3 text-sm text-amber-900">
+        <strong>예시:</strong> <code>2024년 8~9월</code> vs <code>2020~2023년 8~9월 평균</code> 어획량 증감률(%) 막대그래프
+      </div>
+    </section>
+
+    <!-- Next Steps -->
+    <footer class="bg-slate-800 text-white rounded-xl p-6">
+      <h3 class="text-lg font-bold mb-3">어떤 방향으로 바꿔드릴까요?</h3>
+      <ul class="space-y-2 text-slate-200 text-sm">
+        <li class="flex items-start gap-2">
+          <span class="text-blue-400 font-bold">1.</span>
+          <span><strong>계절성 제거(Anomaly) + 시차(Lag) 분석</strong>을 기존 코드에 추가해서 <code>.ipynb</code> 전체 내용을 리뉴얼</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-emerald-400 font-bold">2.</span>
+          <span><strong>2024년 역대급 고수온(29.38°C) 사례 분석</strong> 중심으로 리포트 스토리라인 재구성</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-amber-400 font-bold">3.</span>
+          <span>기존 노트북의 <strong>텍스트(결론/요약/해석)나 그래프 디자인</strong>만 깔끔하게 다듬기</span>
+        </li>
+      </ul>
+    </footer>
+  </div>
+</body>
+</html>
