@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>태양광 패널 결함 자동 판독 — 비주얼 리포트</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      background: #f4f7fb;
+      color: #0f172a;
+    }
+    header {
+      padding: 30px 20px 22px;
+      text-align: center;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.9rem; color: #0f172a; }
+    header p { margin: 0; color: #475569; font-size: 0.96rem; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 64px; }
+
+    /* 3단계 화살표 흐름도 */
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+    .p-node {
+      flex: 1 1 280px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid #0284c7;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .p-node.n2 { border-top-color: #d97706; }
+    .p-node.n3 { border-top-color: #16a34a; }
+    .p-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 6px;
+    }
+    .p-node.n2 .p-tag { background: #fef3c7; color: #b45309; }
+    .p-node.n3 .p-tag { background: #dcfce7; color: #15803d; }
+    .p-node h3 { margin: 0 0 4px; font-size: 1.06rem; }
+    .p-metric { font-size: 1.35rem; font-weight: 800; color: #0284c7; margin: 6px 0 4px; }
+    .p-node.n2 .p-metric { color: #d97706; }
+    .p-node.n3 .p-metric { color: #16a34a; }
+    .p-sub { font-size: 0.85rem; color: #64748b; margin: 0; }
+    .arrow {
+      display: flex;
+      align-items: center;
+      font-size: 1.7rem;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    @media (max-width: 960px) { .arrow { display: none; } }
+
+    .sec-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 34px 0 14px;
+    }
+    .sec-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #0284c7;
+      color: #fff;
+    }
+    .sec-pill.ir { background: #d97706; }
+    .sec-pill.pick { background: #16a34a; }
+    .sec-pill.info { background: #475569; }
+    .sec-bar h2 { margin: 0; font-size: 1.25rem; color: #0f172a; }
+
+    /* 결함 종류 & 모델 비교 박스 */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .box h3 { margin: 0 0 12px; font-size: 1rem; color: #0f172a; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+    }
+    .chip strong { color: #0f172a; }
+    .chip.ok { background: #dcfce7; border-color: #bbf7d0; color: #166534; }
+    .chip.hot { background: #ffedd5; border-color: #fed7aa; color: #9a3412; }
+
+    /* 모델별 차이 3카드 */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .m-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0284c7;
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
+    }
+    .m-card.eff { border-left-color: #d97706; }
+    .m-card.conv { border-left-color: #16a34a; }
+    .m-name { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; color: #0f172a; }
+    .m-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .m-tag {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .m-role { font-size: 0.85rem; color: #475569; margin: 0; }
+
+    /* 핵심 반영 키워드 바 */
+    .kw-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kw-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #0284c7;
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .kw-card.ir { border-left-color: #d97706; }
+    .kw-head { font-size: 0.88rem; font-weight: 700; color: #0f172a; margin-bottom: 3px; }
+    .kw-sub { font-size: 0.82rem; color: #475569; }
+    .kw-sub strong { color: #0284c7; }
+    .kw-card.ir .kw-sub strong { color: #b45309; }
+
+    /* 이미지 카드 그리드 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .card.full { grid-column: 1 / -1; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .card-head h3 { margin: 0; font-size: 0.98rem; color: #0f172a; }
+    .card-head span { font-size: 0.8rem; color: #64748b; }
+    .card img { display: block; width: 100%; height: auto; background: #ffffff; cursor: zoom-in; transition: opacity 0.15s; }
+    .card img:hover { opacity: 0.92; }
+
+    /* 이미지 확대 라이트박스 */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 86vh;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      cursor: default;
+    }
+    .lightbox-cap {
+      margin-top: 12px;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover { background: rgba(255, 255, 255, 0.32); }
+    .card-note {
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      color: #334155;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    .card-note strong { color: #0f172a; }
+
+    /* 결론 3카드 */
+    .picks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .pick-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid #16a34a;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .pick-card.fast { border-top-color: #0284c7; }
+    .pick-card.lite { border-top-color: #d97706; }
+    .pick-role { font-size: 0.84rem; color: #64748b; font-weight: 600; }
+    .pick-name { font-size: 1.3rem; font-weight: 800; margin: 6px 0; color: #15803d; }
+    .pick-card.fast .pick-name { color: #0369a1; }
+    .pick-card.lite .pick-name { color: #b45309; }
+    .pick-stat { font-size: 0.88rem; color: #334155; line-height: 1.65; }
+    .pick-stat .hi { font-weight: 700; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>태양광 패널 결함 자동 판독 — 비주얼 리포트</h1>
+    <p>RGB 프로토타입 (885장) ➜ 열화상(IR) 확장 (20,000장) ➜ 3모델 공정 비교</p>
+  </header>
+
+  <div class="wrap">
+    <!-- 1. 3단계 진행 흐름 -->
+    <section class="pipeline">
+      <div class="p-node">
+        <span class="p-tag">STEP 1 · RGB 프로토타입</span>
+        <h3>일반 사진으로 가능할까?</h3>
+        <div class="p-metric">Acc 91.0% · F1 0.912</div>
+        <p class="p-sub">885장 · 6종 · 가능성 검증</p>
+      </div>
+      <div class="arrow">➜</div>
+      <div class="p-node n2">
+        <span class="p-tag">STEP 2 · 열화상(IR) 확장</span>
+        <h3>실무 열화상 12종까지 될까?</h3>
+        <div class="p-metric">20,000장 (22배 확장)</div>
+        <p class="p-sub">내부 발열 결함 · 온도 보존 전처리</p>
+      </div>
+      <div class="arrow">➜</div>
+      <div class="p-node n3">
+        <span class="p-tag">STEP 3 · 3모델 비교</span>
+        <h3>현장에 어떤 모델이 최적일까?</h3>
+        <div class="p-metric">Acc 81.2% · F1 0.697</div>
+        <p class="p-sub">성능 · 속도 · 용량 트레이드오프</p>
+      </div>
+    </section>
+
+    <!-- 2. 결함 종류 & 모델별 차이 한눈에 보기 -->
+    <div class="sec-bar">
+      <span class="sec-pill info">개요</span>
+      <h2>판별 결함 종류 &amp; 비교 모델 3종 특징</h2>
+    </div>
+    <section class="two-col">
+      <div class="box">
+        <h3>STEP 1 · RGB 결함 6종 (외관 오염·파손)</h3>
+        <div class="chips">
+          <span class="chip ok"><strong>Clean</strong> 정상</span>
+          <span class="chip"><strong>Bird-drop</strong> 조류 배설물</span>
+          <span class="chip"><strong>Dusty</strong> 먼지 오염</span>
+          <span class="chip"><strong>Snow-Covered</strong> 눈 덮임</span>
+          <span class="chip hot"><strong>Electrical</strong> 전기 손상</span>
+          <span class="chip hot"><strong>Physical</strong> 물리 파손</span>
+        </div>
+      </div>
+      <div class="box">
+        <h3>STEP 2~3 · 열화상(IR) 결함 12종 (내부 발열·전기 결함)</h3>
+        <div class="chips">
+          <span class="chip ok"><strong>No-Anomaly</strong> 정상</span>
+          <span class="chip hot"><strong>Hot-Spot / Multi</strong> 국소 과열</span>
+          <span class="chip hot"><strong>Cell / Multi</strong> 단일·다중 셀 이상</span>
+          <span class="chip hot"><strong>Diode / Multi</strong> 다이오드 불량</span>
+          <span class="chip"><strong>Cracking</strong> 패널 균열</span>
+          <span class="chip"><strong>Offline-Module</strong> 모듈 정지</span>
+          <span class="chip"><strong>Shadowing</strong> 그림자</span>
+          <span class="chip"><strong>Vegetation</strong> 풀·나무 가림</span>
+          <span class="chip"><strong>Soiling</strong> 표면 오염</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="model-grid">
+      <div class="m-card">
+        <div class="m-name">ResNet18 (기준 모델)</div>
+        <div class="m-tags">
+          <span class="m-tag">잔차 연결(Skip)</span>
+          <span class="m-tag">단순·안정</span>
+          <span class="m-tag">최고 속도 1.38ms</span>
+        </div>
+        <p class="m-role">빠른 기본 성능 확인용 기준점</p>
+      </div>
+      <div class="m-card eff">
+        <div class="m-name">EfficientNet-B0 (경량 모델)</div>
+        <div class="m-tags">
+          <span class="m-tag">MBConv + 채널 어텐션</span>
+          <span class="m-tag">최소 크기 15.6MB</span>
+          <span class="m-tag">4.02M 파라미터</span>
+        </div>
+        <p class="m-role">드론·엣지 장비 탑재용 경량 후보</p>
+      </div>
+      <div class="m-card conv">
+        <div class="m-name">ConvNeXt-Tiny (최신 고성능 CNN)</div>
+        <div class="m-tags">
+          <span class="m-tag">대형 7×7 커널</span>
+          <span class="m-tag">넓은 문맥 파악</span>
+          <span class="m-tag">최고 성능 Acc 81.2%</span>
+        </div>
+        <p class="m-role">서버 정밀 판독용 고성능 후보</p>
+      </div>
+    </section>
+
+    <!-- 3. STEP 1 RGB 시각화 -->
+    <div class="sec-bar">
+      <span class="sec-pill">STEP 1</span>
+      <h2>RGB 프로토타입 결과 (885장 · 6종 · ResNet18)</h2>
+    </div>
+    <section class="kw-row">
+      <div class="kw-card"><div class="kw-head">3배 불균형 보정</div><div class="kw-sub">조류(166) vs 파손(55) → 가중치 <strong>0.71 vs 2.14 (3.02배)</strong></div></div>
+      <div class="kw-card"><div class="kw-head">소규모 대응</div><div class="kw-sub"><strong>전이학습(ResNet18)</strong> + 회전·반전·밝기 증강</div></div>
+      <div class="kw-card"><div class="kw-head">공정 검증</div><div class="kw-sub">하위폴더 포함 · <strong>Stratified 8:2 분할</strong></div></div>
+    </section>
+    <section class="grid">
+      <div class="card full">
+        <div class="card-head"><h3>실제 검증(Unseen) 패널 사진 판독</h3><span>6종 샘플 각 1장</span></div>
+        <img src="04_sample_predictions.png" alt="RGB 샘플 판독 결과" />
+        <div class="card-note"><strong>포인트:</strong> 미학습 사진 6종을 높은 신뢰도로 분류 → 프로토타입 가능성 확인</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>클래스별 데이터 분포</h3><span>총 885장</span></div>
+        <img src="01_class_distribution.png" alt="RGB 데이터 분포" />
+        <div class="card-note"><strong>포인트:</strong> 최대 3배 불균형 → 역빈도 가중치로 소수 클래스 보완</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>클래스별 F1 점수</h3><span>Macro-F1 0.912</span></div>
+        <img src="03_per_class_f1.png" alt="RGB 클래스별 F1" />
+        <div class="card-note"><strong>포인트:</strong> 눈 덮임 1.00 최고 / 먼지(0.86)는 정상과 경계 모호</div>
+      </div>
+      <div class="card full">
+        <div class="card-head"><h3>검증 혼동 행렬</h3><span>Val 178장 · Acc 91.0%</span></div>
+        <img src="02_confusion_matrix.png" alt="RGB 혼동 행렬" />
+        <div class="card-note"><strong>포인트:</strong> 외관 결함은 우수하나 내부 발열 탐지 한계 → STEP 2 열화상 확장</div>
+      </div>
+    </section>
+
+    <!-- 4. STEP 2~3 열화상 시각화 -->
+    <div class="sec-bar">
+      <span class="sec-pill ir">STEP 2~3</span>
+      <h2>열화상(IR) 3모델 비교 결과 (20,000장 · 12종)</h2>
+    </div>
+    <section class="kw-row">
+      <div class="kw-card ir"><div class="kw-head">57배 불균형 보정</div><div class="kw-sub">정상(8,000) vs Diode-Multi(140) → <strong>0.17 vs 9.52</strong> · Macro-F1 기준</div></div>
+      <div class="kw-card ir"><div class="kw-head">온도 정보 보존</div><div class="kw-sub">밝기=온도 → <strong>ColorJitter 제외</strong>, 반전·회전만 적용</div></div>
+      <div class="kw-card ir"><div class="kw-head">100% 동일 조건</div><div class="kw-sub">동일 검증(<code>seed=42</code>, 4,000장) · <code>AdamW(1e-4)</code> · AMP</div></div>
+      <div class="kw-card ir"><div class="kw-head">현장 지표 측정</div><div class="kw-sub">정확도 + <strong>파라미터(M) · 용량(MB) · 추론(ms)</strong></div></div>
+    </section>
+    <section class="grid">
+      <div class="card full">
+        <div class="card-head"><h3>3모델 성능 vs 속도·용량 트레이드오프</h3><span>Acc · Macro-F1 · ms · MB</span></div>
+        <img src="05_ir_model_comparison.png" alt="열화상 3모델 비교" />
+        <div class="card-note"><strong>포인트:</strong> 정확도 1위 <strong>ConvNeXt-Tiny</strong> / 속도 1위 <strong>ResNet18</strong> / 최소 용량 <strong>EfficientNet-B0</strong></div>
+      </div>
+      <div class="card full">
+        <div class="card-head"><h3>실제 열화상(IR) 검증 사진 판독</h3><span>ConvNeXt-Tiny · Inferno 컬러맵</span></div>
+        <img src="08_ir_sample_predictions.png" alt="열화상 샘플 판독" />
+        <div class="card-note"><strong>포인트:</strong> 밝은 구간=고온 발열 → 다이오드·핫스팟·셀 과열 등 내부 결함 판별</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>12종 결함별 F1 비교</h3><span>3모델 나란히 비교</span></div>
+        <img src="06_ir_per_class_f1.png" alt="열화상 클래스별 F1" />
+        <div class="card-note"><strong>포인트:</strong> 대부분 결함에서 ConvNeXt 우세 / Soiling(204장)이 공통 난제</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>최고 모델(ConvNeXt-Tiny) 혼동 행렬</h3><span>Val 4,000장 · Recall(%) 색상</span></div>
+        <img src="07_ir_convnext_cm.png" alt="ConvNeXt 혼동 행렬" />
+        <div class="card-note"><strong>포인트:</strong> 주요 혼동 = 정상↔그림자/오프라인, 단일 셀↔다중 셀</div>
+      </div>
+    </section>
+
+    <!-- 5. 결론 요약 카드 -->
+    <div class="sec-bar">
+      <span class="sec-pill pick">결론</span>
+      <h2>목적별 최적 모델 선택</h2>
+    </div>
+    <section class="picks">
+      <div class="pick-card">
+        <div class="pick-role">서버 정밀 판독 (최고 성능)</div>
+        <div class="pick-name">ConvNeXt-Tiny</div>
+        <div class="pick-stat">
+          <span class="hi">Acc 81.2% · Macro-F1 0.697</span><br/>
+          추론 4.22ms · 27.83M · 106.2MB
+        </div>
+      </div>
+      <div class="pick-card fast">
+        <div class="pick-role">초고속 실시간 처리 (최고 속도)</div>
+        <div class="pick-name">ResNet18</div>
+        <div class="pick-stat">
+          Acc 76.7% · Macro-F1 0.657<br/>
+          <span class="hi">추론 1.38ms</span> · 11.18M · 42.7MB
+        </div>
+      </div>
+      <div class="pick-card lite">
+        <div class="pick-role">드론·엣지 탑재 (최소 용량)</div>
+        <div class="pick-name">EfficientNet-B0</div>
+        <div class="pick-stat">
+          Acc 73.9% · Macro-F1 0.642<br/>
+          추론 5.11ms · <span class="hi">4.02M · 15.6MB</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 확대 보기 모달 -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="닫기">&times;</button>
+    <img id="lightboxImg" src="" alt="확대 이미지" />
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+
+  <script>
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lightboxImg");
+    const lbCap = document.getElementById("lightboxCap");
+    const lbClose = document.getElementById("lightboxClose");
+
+    document.querySelectorAll(".card img").forEach((img) => {
+      img.addEventListener("click", () => {
+        lbImg.src = img.src;
+        const head = img.closest(".card")?.querySelector(".card-head h3")?.textContent || img.alt || "";
+        lbCap.textContent = head;
+        lb.classList.add("open");
+        lb.setAttribute("aria-hidden", "false");
+      });
+    });
+
+    function closeLightbox() {
+      lb.classList.remove("open");
+      lb.setAttribute("aria-hidden", "true");
+    }
+
+    lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
+    lbClose.addEventListener("click", closeLightbox);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+  </script>
+</body>
+</html>

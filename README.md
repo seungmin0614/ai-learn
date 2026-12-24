@@ -35,3 +35,8 @@ record(6, condition="같은 날짜와 해역의 유효 칸 한 곳, 수온 °C",
 [도움을 받는 법](AGENTS.md) · [대표 사례 고르기](portfolio/README.md)
 
 구현을 맡길 때는 “`creations/sea-viewer`에서만 고쳐 줘. 날짜를 글자로도 보여 주고 바뀐 부분을 알려 줘”처럼 범위를 정하세요. 직접 풀고 싶을 때는 “`skills/learning-coach/SKILL.md`를 읽고 지금 코드에서 확인할 질문 하나만 줘”라고 요청하세요. 실험을 마치면 [비교 점검](skills/experiment-review/SKILL.md)을 직접 읽거나 같은 방식으로 요청합니다. 도구에서 파일을 읽지 못하면 지시문만 복사합니다. 계정 정보와 원자료는 제외하세요.
+
+## 주요 프로젝트
+
+- **태양광 패널 결함 자동 판독**: RGB 프로토타입(885장·6종)에서 열화상(IR, 20,000장·12종)으로 확장해 3가지 CNN 모델(`ResNet18`, `EfficientNet-B0`, `ConvNeXt-Tiny`)을 공정 비교한 프로젝트 → [자세히 보기](creations/solar-panel-classifier/README.md)
+
