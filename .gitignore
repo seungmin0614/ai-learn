@@ -15,3 +15,13 @@ outputs/
 *.pt
 *.onnx
 *.zip
+*.pth
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+module_metadata.json
+infrared_solar_by_class/
+InfraredSolarModules/
+Faulty_solar_panel/
